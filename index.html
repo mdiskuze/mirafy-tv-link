@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>MiraFy TV</title>
+<style>
+  body { margin:0; padding:48px 24px; background:#111114; color:#ebe8e3; font:18px/1.5 system-ui,sans-serif; text-align:center; }
+  b { color:#ff8a1f; } a { color:#ff8a1f; }
+</style>
+</head>
+<body>
+<h1>Mira<b>Fy</b> TV</h1>
+<p id="msg">Předávám přihlášení do televize…</p>
+<script>
+// Spotify sends the phone here after the sign in. The page only passes the one time code on to the television,
+// whose address in the home network travels in "state". Nothing is stored and nothing else is loaded.
+(function () {
+  var msg = document.getElementById('msg');
+  var q = new URLSearchParams(location.search);
+  var state = q.get('state') || '';
+  var target = '';
+  try { target = atob(state.replace(/-/g, '+').replace(/_/g, '/')).split('|')[0]; } catch (e) { /* not ours */ }
+  // only a private address of a home network, never a host on the internet
+  var home = /^(10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2}):\d{2,5}$/;
+  if (!home.test(target)) { msg.textContent = 'Tahle stránka funguje jen po načtení QR kódu z televize.'; return; }
+  var pass = new URLSearchParams();
+  ['code', 'state', 'error'].forEach(function (k) { if (q.get(k)) pass.set(k, q.get(k)); });
+  var url = 'http://' + target + '/spotify/callback?' + pass.toString();
+  history.replaceState(null, '', location.pathname);
+  msg.innerHTML = 'Nic se neděje? <a id="go">Pokračovat do televize</a>';
+  document.getElementById('go').href = url;
+  location.replace(url);
+})();
+</script>
+</body>
+</html>
